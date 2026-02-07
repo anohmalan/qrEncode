@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Gallery</title>
+
+  <style>
+    body {
+      font-family: Sans-Serif;
+    }
+
+    li {
+      margin-bottom: 32px;
+    }
+
+    button {
+      margin-right: 8px;
+    }
+    .files-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.file-card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px;
+  background: #f9f9f9;
+}
+
+.file-card .timestamp {
+  font-size: 0.8em;
+  color: gray;
+}
+
+.file-card .actions {
+  margin-top: 10px;
+}
+
+.file-card button {
+  margin-right: 6px;
+}
+
+  </style>
+</head>
+<body>
+
+<h1>Files</h1>
+
+<div class="box">
+  <div id="files" class="files-grid"></div>
+</div>
+
+
+
+<script>
+async function loadFiles() {
+  const files = await fetch('/files', {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store'
+  }).then(r => r.json()).catch(() => []);
+
+  const container = document.querySelector('#files');
+  container.innerHTML = '';
+
+  if (files.length === 0) {
+    container.innerHTML = '<p>Liste vide!</p>';
+    return;
+  }
+
+  for (const f of files) {
+    const card = document.createElement('div');
+    card.className = 'file-card';
+
+    const locked = (f.private && !f.mine);
+
+    card.innerHTML = `
+      <p class="timestamp">${f.timestamp}</p>
+      <a href="/files/${f.uuid}" class="filename">${f.name}</a>
+    `;
+
+    if (locked) {
+      card.innerHTML += ' 🔒';
+    } else if (f.private) {
+      card.innerHTML += ' 🔓';
+    }
+
+   
+    card.querySelector('a').onclick = async function (e) {
+      if (locked) {
+        e.preventDefault();
+        const password = prompt('Password?');
+        if (password !== null) {
+           try {
+              const response = await fetch(`${e.target.href}?pass=${encodeURIComponent(password)}`, {
+                method: 'GET',
+                credentials: 'include'
+              });
+
+              if (response.status === 404) {
+                alert("❌ Fichier introuvable ou manquant");
+                return;
+              }
+
+              if (response.status === 403) {
+                alert("❌ Mot de passe incorrect ou accès refusé");
+                return;
+              }
+
+              if (!response.ok) {
+                const text = await response.text();
+                alert("❌ Erreur : " + text);
+                return;
+              }
+              window.location = `${e.target.href}?pass=${encodeURIComponent(password)}`;
+
+            } catch (err) {
+              alert("❌ Erreur réseau");
+              console.error(err);
+            }
+        }
+      }
+    };
+
+
+    if (f.mine) {
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.textContent = '✏️';
+      editBtn.onclick = async () => {
+        const newPass = prompt("Nouveau mot de passe (vide = public)");
+        if (newPass === null) return;
+
+        await fetch(`/files/${f.uuid}`, {
+          method: 'PATCH',
+          body: newPass,
+          credentials: 'include'
+        });
+
+        location.reload();
+      };
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.textContent = '🗑';
+      deleteBtn.onclick = async () => {
+        if (!confirm("Supprimer ce fichier ?")) return;
+
+        await fetch(`/files/${f.uuid}`, {
+          method: 'DELETE',
+          credentials: 'include'
+        });
+
+        location.reload();
+      };
+
+      actions.append(editBtn, deleteBtn);
+      card.appendChild(actions);
+    }
+
+    container.appendChild(card);
+  }
+}
+
+loadFiles();
+
+
+</script>
+<script src="/app.js"></script>
+</body>
+</html>

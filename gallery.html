@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Gallery</title>
+
+<style>
+  .logo-text,
+  .menu {
+    display: flex;
+    align-items: center;
+    height: 8vh;
+    color: #eee;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    height: 8vh;
+    color: #eee;
+    font-family: "Protest Guerrilla", sans-serif;
+    padding: 0 6px;
+  }
+  .logo-text {
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+    position: fixed;
+    background: #09040ad0;
+    border-bottom: 2px solid white;
+  }
+
+  .logo .text {
+    font-size: 20px;
+    text-decoration: none;
+    color: #fff;
+    padding-left: 0.5rem;
+  }
+  .menu a {
+    padding: 0 6px;
+    margin: 0 10px;
+    text-decoration: none;
+    font-family: "Montserrat", sans-serif;
+    color: #fff;
+  }
+  .menu a:hover {
+    color: #565adb;
+  }
+            body {
+        font-family: Sans-Serif;
+      }
+
+      li {
+        margin-bottom: 32px;
+      }
+
+      button {
+        margin-right: 8px;
+      }
+  .container,
+  .main {
+    display: flex;
+    color: #000000;
+  }
+  .main {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    width: 55%;
+    margin: auto;
+  }
+  .container {
+    height: 30vh;
+    width: 100%;
+    font-family: "Montserrat", sans-serif;
+  }
+  .container-head {
+    font-style: normal;
+    font-size: 34px;
+    margin-bottom: 15px;
+  }
+</style>
+</head>
+<body>
+    <header class="logo-text">
+        <div class="logo">
+            <h2 class="text">QR Manager</h2>
+        </div>
+        <div class="menu">
+            <a href="/">📄 Liste</a>
+            <a href="/add">➕ Ajout</a>
+            <a href="/useradd">👤 Ajouter utilisateur</a>
+            <a href="/login">Connexion</a>
+        </div>
+    </header>
+    <section class="container">
+      <div class="main">
+        <h2 class="container-head">
+          Bienvenue sur Qrencode by Rod
+        </h2>
+        <% if @user %>
+      <p>Connecté en tant que <strong><%= @user %></strong></p>
+    <% end %>
+      </div>
+    </section>
+    <h1>Files</h1>
+
+    <ul id="files"></ul>
+    
+    <script>
+        async function loadFiles() {
+            const files = await fetch('/files', { method: 'GET', credentials: 'include', cache: "no-store"}).then(response => response.json()).catch(() => []);
+            const ul = document.querySelector('#files');
+            ul.innerHTML = '';
+            ul.style.display = 'block';
+
+            if (files.length == 0) {
+              ul.style.display = 'contents'
+              ul.innerHTML = 'Liste vide!'
+              return;
+            }
+
+            for(const f of files) {
+                const li = document.createElement('li');
+
+                li.innerHTML = `<p style="color: gray;">${f.timestamp}</p><a href="/files/${f.uuid}">${f.name}</a>`;
+
+                if (f.mine) {
+                  li.style.listStyleType = 'disclosure-closed';
+ 
+                }
+
+                const locked = (f.private && !f.mine);
+                if (locked) {
+                    li.innerHTML += '🔒';
+                } 
+                else if (f.private) {
+                    li.innerHTML += '🔓';
+                    li.innerHTML += `<button class="edit">✏️</button><button class="delete">🗑</button>`;
+                     // MODIFIER (PATCH)
+                    li.querySelector('.edit').onclick = async () => {
+                        const newPass = prompt("Nouveau mot de passe (vide = public)");
+                        if (newPass === null) return;
+                        await fetch(`/files/${f.uuid}`, {
+                        method: 'PATCH',
+                        body: newPass,
+                        credentials: 'include'
+                        });
+
+                        loadFiles();
+                    };
+
+                    // SUPPRIMER (DELETE)
+                    li.querySelector('.delete').onclick = async () => {
+                        if (!confirm("Supprimer ce fichier ?")) return;
+
+                        await fetch(`/files/${f.uuid}`, {
+                        method: 'DELETE',
+                        credentials: 'include'
+                        });
+
+                        loadFiles();
+                    };
+                }
+
+                li.querySelector('a').onclick = function (e) {
+                    if (locked) {
+                        e.preventDefault(); 
+
+                        const password = prompt('Password?');
+                        if (password != null) {
+                            window.location = `${e.target.href}?pass=${password}`;
+                        }
+                    }
+                };
+
+                ul.appendChild(li);
+            }
+        }
+
+        loadFiles();
+    </script>
+    
+</body>
+</html>

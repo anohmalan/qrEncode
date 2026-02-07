@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "username": "rosfl",
+    "password": "8d913992b2cb6d5a8ea37a42e66b2ff9880fc78c93f333c06227cec837bf96cb"
+  },
+  {
+    "id": 2,
+    "username": "alice",
+    "password": "97e0e0fb8311e4db7038d79c2c937bef73bcb659971574780fc8cc52f7cb15b7"
+  },
+  {
+    "id": 3,
+    "username": "bob",
+    "password": "40015a3c2d7ffdb19b90781a80ccb793c3bf301b1388b98ca397c1cbd15ed422"
+  },
+  {
+    "id": 4,
+    "username": "rod",
+    "password": "56f8abee270ca689fd988cb72025835e25bca1eaf689c3e121034bfd6f9dc3b6"
+  }
+]

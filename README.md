@@ -1,16 +1,16 @@
 # qrEncode
 
-Projet Ruby pour encoder/décoder des QR codes via un petit serveur web et des pages de démo.
+Projet Ruby pour encoder/décoder des QR codes via un petit serveur web et en ligne de commande(terminal).
 
 - Serveur web Ruby
 - Client de test
-- Pages de démonstration
+- Terminal
 
 ## Démarrer un projet
 
 - Installer Ruby
-- Lancer `server.rb`
-- Utiliser `client.rb` ou la page de démo
+- Exécuter `server.rb`
+- Exécuter `client.rb`
 
 ## Structure du projet
 
